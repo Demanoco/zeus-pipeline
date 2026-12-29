@@ -1,4 +1,4 @@
-# Zeus Urait Auth Fix
+# Устойчивые локаторы формы входа
 
 Фикс бага сервиса **Zeus Factory** (`/var/www/zeus_factory/urait_web_downloader/zeus_factory.py`), из-за которого не работала авторизация на https://urait.ru и скачивание книг падало на стадии логина.
 

@@ -1,7 +1,4 @@
-# Файл: zeus_factory.py
-# ВЕРСИЯ: 5.7 "Гефест"
-# АРХИТЕКТУРА: Финальная версия с исправлением ошибок S3 (Signature v4),
-# Решение проблемы с OCR.
+# Zeus Factory — конвейер обработки документов.
 
 import img2pdf
 import shutil
@@ -90,7 +87,7 @@ app = Flask(__name__)
 app.secret_key = os.urandom(24)
 
 # --- НАСТРОЙКИ S3 ---
-# Улучшено: добавлено .strip() для защиты от случайных пробелов в .env
+# .strip() защищает от случайных пробелов в значениях .env
 S3_CONFIG = {
     "endpoint_url": os.getenv("S3_ENDPOINT", "").strip(),
     "aws_access_key_id": os.getenv("S3_ACCESS_KEY", "").strip(),
@@ -147,7 +144,7 @@ def normalize_title(title):
     cleaned_title = re.sub(r'[^\w\s-]', '', title.lower())
     return re.sub(r'\s+', '_', cleaned_title).strip()
 
-# --- КЛАССИФИКАТОР НАПРАВЛЕНИЙ (2026-09-05) ---
+# --- КЛАССИФИКАТОР НАПРАВЛЕНИЙ ---
 # Правила срабатывают по ключевым словам в названии (в порядке приоритета).
 # Каждый элемент: (направление, [ключевые подстроки в lowercase])
 DIRECTION_RULES = [
@@ -451,10 +448,9 @@ def _rmtree_quietly(path):
 
 def get_s3_client():
     """Централизованная функция для создания клиента S3 с правильными настройками."""
-    # Zeus S3 Fix (2026-09-04): botocore >= 1.36 по умолчанию (when_supported)
-    # добавляет x-amz-checksum-crc32 / aws-chunked, Beget S3 это ломает —
-    # XAmzContentSHA256Mismatch на каждом PutObject. when_required убирает
-    # контрольные суммы из запроса; presigned URL проверены, работают.
+    # botocore >= 1.36 по умолчанию добавляет к PutObject контрольные суммы
+    # (x-amz-checksum-crc32, aws-chunked). Не все S3-совместимые хранилища это
+    # принимают, поэтому контрольные суммы оставлены только там, где обязательны.
     botocore_config = BotocoreConfig(
         signature_version='s3v4',
         request_checksum_calculation='when_required',
@@ -503,7 +499,7 @@ def generate_presigned_url(s3_key, expiration=300):
         # Получаем имя файла из ключа S3 для использования в заголовке
         download_filename = os.path.basename(s3_key)
         
-        # ВОЗВРАЩАЕМ ResponseContentDisposition, чтобы форсировать скачивание
+        # ResponseContentDisposition форсирует скачивание вместо открытия в браузере
         response = s3_client.generate_presigned_url('get_object',
             Params={
                 'Bucket': S3_CONFIG["bucket_name"], 
@@ -518,7 +514,6 @@ def generate_presigned_url(s3_key, expiration=300):
 
 
 # --- HTML ШАБЛОН "ГЕФЕСТ" ---
-# (HTML-код остается без изменений, так как он функционален)
 HTML_TEMPLATE = """
 <!DOCTYPE html>
 <html lang="ru">
@@ -873,10 +868,8 @@ def zeus_worker():
             password_val = task_data['password'] or DEFAULT_PASSWORD
             driver.get("https://urait.ru/login")
 
-            # Zeus Auth Fix (2026-09-02): urait.ru заменил placeholder email-поля
-            # с «Введите эл. почту» на «Введите логин». Используем стабильный
-            # селектор по id + фоллбэк по placeholder, чтобы пережить следующие
-            # переименования DOM.
+            # Селектор по id как основной, фоллбэк по placeholder — устойчиво
+            # к переименованиям полей формы.
             email_field = next((
                 wait.until(EC.element_to_be_clickable((By.CSS_SELECTOR, sel)))
                 for sel in ()
@@ -937,11 +930,9 @@ def zeus_worker():
 
             session_tasks[task_id].update({'phase': 'Получение информации', 'percentage': 10})
 
-            # Zeus Viewer Fix (2026-09-02): urait.ru открывает /viewer в новой
-            # сессии и куки логина не всегда прилипают к под-домену/пути.
-            # 1) Браузер остаётся тем же, что авторизовался — сессия живая.
-            # 2) Если страница редиректит на /login, повторяем логин in-place.
-            # 3) Для title/страниц — fallback-цепочка селекторов.
+            # Браузер остаётся тем же, что авторизовался, — сессия живая.
+            # Если страница редиректит на /login, логин повторяется in-place,
+            # для заголовка и страниц используется цепочка фоллбэков.
             driver.get(task_data['url'])
             if '/login' in driver.current_url or 'войдите' in driver.page_source.lower():
                 logging.warning("Viewer редиректнул на /login — повторная авторизация in-place")
@@ -1122,9 +1113,8 @@ def zeus_worker():
                     if return_code == 0:
                         logging.info(f"OCR успешно завершен для {task_id}.")
                     else:
-                        # stdout и stderr у ocrmypdf слиты в один лог: раньше
-                        # смотрели только stderr, а traceback rich печатает в
-                        # stdout — из-за этого причина падения не была видна.
+                        # stdout и stderr ocrmypdf слиты в один лог: traceback
+                        # rich печатает в stdout, поэтому stderr недостаточно.
                         logging.error(f"Ошибка OCR (код {return_code}). Хвост лога:\n{ocr_tail}")
                         logging.warning("Копируем файл без распознавания.")
                         shutil.copy(temp_pdf_filepath, final_pdf_filepath)
@@ -1235,8 +1225,8 @@ def add_tasks():
                             if isinstance(item, dict) and 'normalized' in item}
 
     for url in data.get('urls', []):
-        # Каждая ссылка обрабатывается независимо: раньше одно исключение
-        # внутри цикла обрывало всю пачку, и из 4 книг ставилась только первая.
+        # Каждая ссылка обрабатывается независимо: исключение на одной
+        # не должно обрывать всю пачку.
         try:
             clean_url = (url or '').strip()
             if not clean_url:
@@ -1417,10 +1407,10 @@ if __name__ == '__main__':
     logging.info(f"S3 config active: endpoint={S3_CONFIG['endpoint_url']}, bucket={S3_CONFIG['bucket_name']}, "
                  f"signature=s3v4, request_checksum_calculation=when_required, botocore={_botocore.__version__}")
 
-    # Убираем временные каталоги, оставшиеся от убитых процессов.
+    # Временные каталоги, оставшиеся от убитых процессов.
     # На старте задач ещё нет, поэтому порог можно взять поменьше.
     cleanup_orphan_temp_dirs(max_age_hours=2)
-    # Книги, скачанные до появления новых правил, могли остаться в «Прочее»
+    # Книги, не подошедшие ни под одно правило, попадают в «Прочее»
     reclassify_unmatched_books()
     free_mb = shutil.disk_usage(BASE_DIR).free / 1048576
     logging.info(f"Свободно на диске: {free_mb:.0f} МБ"

@@ -82,12 +82,12 @@ s3-browser/            # отдельный веб-клиент хранилищ
   server.js            # Express API: листинг, поиск, скачивание
   public/              # интерфейс
   ecosystem.config.js  # конфигурация PM2
-AUTHFIX.md             # разбор устойчивых локаторов формы входа
-BATCH-DOWNLOAD-FIX.md  # пакетная обработка и сортировка
-DIRECTIONS-UI.md       # классификация и фильтрация каталога
-OCR-PROGRESS-AND-DISK.md # прогресс OCR, оценка времени, контроль места
-S3FIX.md               # совместимость с S3-провайдером (контрольные суммы)
-STORAGE-UI.md          # интерфейс хранилища
+docs/login-form-locators.md  # устойчивые локаторы формы входа
+docs/batch-processing.md       # пакетная обработка и сортировка
+docs/catalog-classification.md # классификация и фильтрация каталога
+docs/ocr-progress-and-disk.md  # прогресс OCR, оценка времени, контроль места
+docs/s3-compatibility.md       # совместимость с S3-провайдером
+docs/storage-ui.md             # интерфейс хранилища
 ```
 
 ## Заметки по эксплуатации

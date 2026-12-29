@@ -71,11 +71,9 @@ app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ============ Helpers ============
-// В HTTP-заголовке допустим только ASCII, а все книги Zeus названы по-русски.
-// Раньше имя подставлялось в Content-Disposition как есть, и Node падал с
-// ERR_INVALID_CHAR — скачивание любой русской книги отдавало 500. Теперь в
-// filename идёт ASCII-заглушка, а настоящее имя передаётся в filename* по
-// RFC 5987 (им пользуются все браузеры).
+// В HTTP-заголовке допустим только ASCII, а названия книг — кириллицей.
+// Поэтому в filename идёт ASCII-заглушка, а настоящее имя передаётся
+// в filename* по RFC 5987 (им пользуются все браузеры).
 function contentDisposition(disposition, filePath) {
     const fileName = path.basename(filePath);
     const asciiName = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_') || 'file';

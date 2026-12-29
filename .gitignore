@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+
+# Локальные конфиги / секреты
+.env
+.env.local
+!.env.example
+*.pem
+!cert.pem.example
+cookies/
+
+# Selenium-профили и кэши
+.zeus_profile/
+.gcm/
+.driver_cache/
+
+# Диагностический дамп
+debug/*.png
+debug/*.html
+debug/*.log
+downloads/*.pdf
+downloads/*.zip
+
+# Журналы и временные файлы
+*.log
+logs/
+*.bak
+
+# Node (s3-browser)
+node_modules/
+package-lock.json

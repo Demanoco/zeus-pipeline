@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S3 Browser — Project Zeus</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">📁</div>
+                <div>
+                    <h1>S3 Browser</h1>
+                    <span class="subtitle">Project Zeus — Beget Cloud</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="controls">
+                    <select id="rootSelect" title="Раздел хранилища" onchange="changeRoot(this.value)"></select>
+                    <select id="sortSelect" title="Сортировка" onchange="changeSort(this.value)">
+                        <option value="name-asc">Название: А → Я</option>
+                        <option value="name-desc">Название: Я → А</option>
+                        <option value="date-desc">Дата: сначала новые</option>
+                        <option value="date-asc">Дата: сначала старые</option>
+                        <option value="size-desc">Размер: сначала большие</option>
+                        <option value="size-asc">Размер: сначала маленькие</option>
+                    </select>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 Поиск файлов..." />
+                    <button id="searchBtn" class="btn-search">Найти</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Breadcrumbs -->
+        <nav class="breadcrumbs" id="breadcrumbs">
+            <span class="crumb" data-path="">📁 Учебные материалы</span>
+        </nav>
+
+        <!-- Main content -->
+        <main class="main-content">
+            <div id="fileList" class="file-list">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <span id="statusInfo">📂 Загрузка...</span>
+            <span id="fileCount"></span>
+        </footer>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>

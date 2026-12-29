@@ -1,0 +1,9 @@
+Flask
+waitress
+boto3
+botocore
+Pillow
+img2pdf
+ocrmypdf
+selenium
+webdriver-manager
